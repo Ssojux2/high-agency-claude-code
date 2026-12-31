@@ -1,12 +1,14 @@
 # High Agency for Claude Code
 
-High Agency is a lightweight coding scaffold designed to use the LLM's own capability first, then spend extra process, stronger models, or deeper effort only where they materially improve correctness.
+High Agency is a lightweight coding scaffold that trusts the model. It states what a finished task looks like and leaves the method to the LLM, then spends extra process, stronger models, or deeper effort only where they materially improve correctness.
 
-Current version: **0.17.0**
+Current version: **0.18.0**
+
+> **One repository for every harness.** The same skills are packaged for Codex and Google Antigravity, and as plain Agent Skills for any other harness, in [Ssojux2/high-agency](https://github.com/Ssojux2/high-agency). This repository mirrors `hosts/claude-code/` there, so either one installs the same Claude Code plugin.
 
 ## Prerequisites
 
-**Claude Code 2.1.163+ is required for the hook output protocol.** CI uses 2.1.290 as the tested integration baseline. Native hook `args` first appeared in 2.1.139; older clients can discard the script arguments and run bare Python. Stop feedback without an error notification requires 2.1.163.
+**Claude Code 2.1.163+ is required for the hook output protocol.** CI uses 2.1.358 as the tested integration baseline. The current model generation needs a newer client than the hooks do: Opus 5.6 and Sonnet 5.6 require 2.1.354+, and Fable 5.2 requires 2.1.321+. Native hook `args` first appeared in 2.1.139; older clients can discard the script arguments and run bare Python. Stop feedback without an error notification requires 2.1.163.
 
 **Python 3.10+ must be available as `python` on the PATH inherited by Claude Code on native Windows, Linux, and macOS.** Hooks use native `command: "python"` with an `args` array on every platform. An installation exposed only as `python3`, or a shell-only alias, does not satisfy that launcher.
 
@@ -15,6 +17,12 @@ An activated virtual environment is acceptable if Claude Code inherits its PATH.
 ## Install
 
 In Claude Code:
+
+```text
+/plugin install high-agency --marketplace Ssojux2/high-agency-claude-code
+```
+
+That one-step form needs Claude Code 2.1.275 or later. On older clients:
 
 ```text
 /plugin marketplace add Ssojux2/high-agency-claude-code
@@ -27,82 +35,59 @@ Start a new session after installation so bundled agents and hooks are loaded.
 
 > **v0.12.0 routing audit:** catalog query success, freshness, account entitlement, and native dispatch are now separate evidence checks. Read-only routing observations report only the metadata the host exposes. Validation combines regression fixtures with real Claude Code component loading and hook registration on Windows, Linux, and macOS CI. Authenticated end-to-end routing still needs user-run evaluation.
 
+## Goal-first guidance in 0.18.0
+
+Earlier releases told the model how to work: step-by-step playbooks, a ten-item diff checklist, a fixed retry recipe, and exact git command sequences. 0.18.0 is written for models that do that work well without being walked through it: every skill and role prompt now states the outcome and leaves the method to the model.
+
+| Skill | Before | Now |
+|---|---|---|
+| `high-agency-coding` | About 190 lines of invariants, handoff rules, retry policy, and review procedure | What done looks like, the judgment calls that belong to the model, and the three commitments the guard reads |
+| `high-agency-unit` | Five playbooks copied into context step by step, plus an over-implementation checklist | What a finished unit is, what each kind of unit has to show, and the unit report |
+| `bounded-autonomy` | A per-pass procedure | The goal of a pass and when to stop |
+| `branch-and-pr` | Exact command sequences | The outcome a reviewer should find, and the limits that never move |
+| Role agents | Rule lists | The result each role owes the main thread |
+
+What did not change:
+
+- **Hooks.** The verification guard, Impact drift check, rerun denial, and bounded continuation are byte-for-byte the same. The skills still give them what they read: the `--activate` command, the five-line preflight with its `Impact:` line, and the `<!-- high-agency:continue max=N -->` marker.
+- **Routing structure.** The six roles, the five routes, and the T1–T4 unit tiers are the same. The routing reference now names the models the aliases resolve to today.
+- **The lines that do not move.** Never weaken a check to get a pass, never touch changes that were in the tree before the task, never claim a model or check ran without evidence.
+
+This is an instruction change. It does not claim a measured quality or cost gain; that needs matched end-to-end runs with the scenarios in `evals/`.
+
 ## Core behavior
 
-`high-agency-coding` defaults to **single-agent execution with the current model**.
+`high-agency-coding` defaults to **single-agent execution with the current model**, and treats plans, TDD, worktrees, subagents, full suites, and review stages as tools the model reaches for when they pay, not as stages.
 
-It does not require planning documents, TDD, worktrees, subagents, full suites, or review stages for every task.
+A task is done when:
 
-## Unit difficulty tiers in 0.17.0
+- the requested behavior exists and the model has watched it work, on evidence produced after the last edit that could affect it;
+- the change is the size of the request;
+- the report says what changed, what proved it, and what is still open.
 
-Following pstack's "code delegates tier by difficulty", each `high-agency-unit` unit is graded by its hardest fact, and the grade picks the model when the unit is delegated or escalated:
+Larger work is split into units that each end in a check. A unit returns a five-line report (`Unit` / `Files` / `Check` / `Cut` / `Open`) and is graded T1–T4 by its hardest fact; the grade picks the model only when the unit is delegated:
 
 | Tier | Example | Model |
 |---|---|---|
 | T1 mechanical | rename, caller migration, config edit | main thread; bulk → builder on Sonnet / low |
-| T2 standard | one module, data shape named, check known | main thread or builder on Sonnet / medium |
+| T2 standard | one module, data shape and check known | main thread or builder on Sonnet / medium |
 | T3 hard | cross-module interface, concurrency, subtle algorithm, auth/data/migration boundary, unlocated root cause | builder on Opus / high |
-| T4 frontier | invariants across many subsystems, or two failed T3 fixes sharing a premise | Fable advisor sketches types, signatures, invariants and unit order; units run at T2/T3 against it |
+| T4 frontier | invariants across many subsystems, or two failed T3 attempts sharing a premise | Fable advisor sketches; units run at T2/T3 against the sketch |
 
-Small units still stay on the main thread; single-agent-first is unchanged. A unit moves up one tier after one fix and one retest fail, never down, and never runs on two tiers for the same question. Fable stays tool-free and does not write code. Details: [model-routing → Unit tiers](plugins/high-agency/skills/high-agency-coding/references/model-routing.md).
+Feature work lands on its own branch (`feat/…`, `fix/…`, `refactor/…`), with one Conventional Commits commit per verified unit, and finishes as an open pull request (a draft while anything is unverified). The main thread owns git; delegates never branch, commit, or push. Details: [branch-and-pr](plugins/high-agency/skills/high-agency-coding/references/branch-and-pr.md).
 
-## Feature branch and PR in 0.16.0
+## Release history
 
-Feature work now runs on its own branch and ends in an open pull request, without being asked each time:
-
-| Step | When | What happens |
-|---|---|---|
-| Branch | after read-only inspection, before verification activation | switch to `feat/<slug>` (or `fix/`, `refactor/`) off the default branch |
-| Commit | after each unit's check passes | stage only that unit's files; Conventional Commits message |
-| PR | after the Finish checks | `git push -u` and `gh pr create` against the default branch; `--draft` while anything is unverified |
-
-The main thread owns every git step; delegated builders never branch, commit, or push. Pre-existing uncommitted changes are never stashed, discarded, or committed. The skill never merges, force-pushes, or pushes to the default branch. It skips the flow when the user says so, for prototypes and investigations, outside a git repository, or when the repository prescribes its own flow. When push or `gh` is unavailable, it leaves the branch and commits in place and reports the command to run. Hooks are unchanged: they diff the activation commit against the working tree, so per-unit commits still count toward Impact drift. Details: [branch-and-pr](plugins/high-agency/skills/high-agency-coding/references/branch-and-pr.md).
-
-## Direction vs unit layers in 0.15.0
-
-Two skills now split the work that one skill used to cover:
-
-| Layer | Skill | Owns |
-|---|---|---|
-| Direction | `high-agency-coding` | Outcome and acceptance criteria, material assumptions, the five-line preflight, route, Impact budget and drift, verification budget, finish. |
-| Unit | `high-agency-unit` | How one unit of code is written: feature / bug-fix / refactor / perf / prototype playbooks, data shape first, guards at boundaries only, behavior-level tests, and an over-implementation checklist run on the diff. |
-
-Handoff contract: direction passes down the acceptance criteria the unit owns, the preflight `Impact:` line with the write boundary, and the allowed verification scope. The unit returns a five-line report (`Unit` / `Files` / `Check` / `Cut` / `Open`). A unit never widens outcome, budget, or verification scope on its own; it reports the pressure and direction applies the existing drift policy.
-
-The checklist targets the over-implementation seen in detailed feature work: options no caller sets, one-caller wrappers, defensive guards inside trusted internals, compatibility shims, unrequested features, narrating comments, and tests of implementation details. Each hit is deleted unless an acceptance criterion requires it.
-
-`high-agency-builder` follows the unit skill and returns the unit report; `high-agency-verifier` can list checklist hits on a diff when asked.
-
-The unit layer adds no plan document, mandatory TDD, subagent fan-out, or review stage, and it defers to the 0.14.0 retest policy instead of restating it. The preflight format, hooks, and model routing are unchanged. The unit skill adapts the `pstack` plugin from [`cursor/plugins`](https://github.com/cursor/plugins/tree/2eaf46574b25cdf7ef8c849837099b866b7438ce/pstack) (MIT) in original wording; see [examples and pinned attribution](plugins/high-agency/skills/high-agency-unit/references/unit-craft.md) for what was adopted and what was left out. This is an instruction change; it does not claim a measured quality gain.
-
-## Retest policy in 0.14.0
-
-Verification runs are bounded by evidence, not by guard reminders or continuation passes:
-
-| Situation | Behavior |
+| Version | Change |
 |---|---|
-| Check passed and nothing changed since | Reuse the pass; no repeat run. |
-| Check failed | One focused fix, then one retest. A second failure ends the retry loop: report or escalate. |
-| More confidence needed | Add distinct test data (representative, boundary, invalid/edge, regression) in a single run instead of repeating the same run. The post-fix retest includes at least one case that differs from the failing run. |
-
-The verification hook enforces the first two rows: an identical verification command on an unchanged snapshot — after a pass, or after a failure with no fix — is denied once at `PreToolUse` with this guidance. Issuing the same command again runs it, so explicit user-requested repeats and external environment fixes are never blocked. Failed runs of the same check are counted, and the Stop guard stops asking for a rerun once the fix-and-retest budget is spent. Guard and continuation reminders now ask for checks only where an edit invalidated earlier evidence.
-
-This addresses a reported pattern where a single passing test was run about six times across the verification guard, Impact/diff reminders and continuation passes without any intervening change.
-
-## Coding principles in 0.13.0
-
-This release introduced four disciplines. Since 0.15.0, the first and last live in `high-agency-coding` (direction) and the middle two in `high-agency-unit`:
-
-| Principle | Behavior |
-|---|---|
-| Think before coding | Inspect contracts, state material assumptions, and resolve consequential ambiguity; proceed on reasonable reversible defaults. |
-| Simplicity first | Build the smallest complete solution and avoid speculative features, dependencies, configuration, or abstractions. |
-| Surgical changes | Keep edits tied to the requested outcome, preserve surrounding style, and clean up only code made unused by this change. |
-| Goal-driven execution | Choose observable acceptance criteria and checks that can expose a wrong result; finish with sufficient fresh evidence. |
-
-For bugs, a regression check should distinguish the exact failure. For refactors, compare relevant behavior before and after when feasible. Trivial prose edits can use direct inspection. These are skill and role instructions; they do not add hooks, mandatory TDD, blanket approval questions, or unbounded retries. Runtime routing and the five-line preflight format are unchanged.
-
-The integration adapts the [Karpathy-inspired community guidelines](https://github.com/multica-ai/andrej-karpathy-skills/tree/2c606141936f1eeef17fa3043a72095b4765b9c2) in original wording. See [examples and pinned attribution](plugins/high-agency/skills/high-agency-coding/references/coding-principles.md) and [evaluation scenarios](evals/scenarios.md). This release does not establish comparative quality, token, or cost improvements.
+| 0.18.0 | Skills and role prompts rewritten as goal statements; routing reference updated to Haiku 5.5, Sonnet 5.6, Opus 5.6, and Fable 5.2; CI baseline moved to Claude Code 2.1.358. Hooks unchanged. |
+| 0.17.0 | Unit difficulty tiers T1–T4 pick Sonnet, Opus, or a Fable sketch for delegated units. |
+| 0.16.0 | Feature work runs on a branch and ends in a pull request. |
+| 0.15.0 | Direction (`high-agency-coding`) and unit (`high-agency-unit`) layers split; the unit layer adapts the `pstack` plugin from [`cursor/plugins`](https://github.com/cursor/plugins/tree/2eaf46574b25cdf7ef8c849837099b866b7438ce/pstack) (MIT) in original wording. See [attribution](plugins/high-agency/skills/high-agency-unit/references/unit-craft.md). |
+| 0.14.0 | The verification hook denies one identical rerun of a check that cannot produce new evidence. Still enforced. |
+| 0.13.0 | Explicit assumptions, proportional implementation, focused edits, and observable acceptance criteria, adapted from the [Karpathy-inspired community guidelines](https://github.com/multica-ai/andrej-karpathy-skills/tree/2c606141936f1eeef17fa3043a72095b4765b9c2) in original wording. See [attribution](plugins/high-agency/skills/high-agency-coding/references/coding-principles.md). |
+| 0.12.1 | Stop feedback without hook errors; bounded Impact parsing. |
+| 0.12.0 | Routing audit: catalog lookup, freshness, entitlement, and dispatch are separate evidence checks. |
 
 ## Adaptive Claude routing
 
@@ -117,9 +102,11 @@ When delegation has real leverage, the plugin can use bundled role agents. Inspe
 | `high-agency-advisor` | Fable / medium | ambitious codebase-wide strategy and long-horizon coordination |
 | `high-agency-deep-critic` | Fable / xhigh | rare security/high-impact/long-horizon hard reasoning escalation |
 
+As reviewed on 2026-12-31, the aliases resolve to Haiku 5.5, Sonnet 5.6, Opus 5.6, and Fable 5.2 on the Anthropic API. The roles stay bound to the aliases, so they follow later releases without a plugin update; other providers, admin pins, and `availableModels` can resolve them differently.
+
 The main conversation remains the integrator. Small tasks use **zero** subagents. Effort levels are desired policy and must be supported by the chosen model and client; otherwise record a supported substitute or main-model fallback. Fable roles are deliberately tool-free: the main thread/Haiku gathers a compact evidence packet, then Fable reasons over that packet as a one-shot advisor or critic.
 
-Before the first code/config mutation, High Agency now emits one unified preflight from the same read-only inspection:
+Before the first code/config mutation, the model states scope and route once:
 
 ```text
 Preflight: <short task-shape summary>
@@ -221,7 +208,7 @@ touched → affected → broad only on risk
 
 Git-baseline hooks detect native edits plus shell/generator changes, invalidate stale verification, capture the first immutable impact estimate, and compare predicted scope with the actual diff before completion.
 
-Hooks do not automatically run project tests or launch agents. They deny one identical rerun of a verification command when it cannot produce new evidence (see [retest policy](#retest-policy-in-0140)).
+Hooks do not automatically run project tests or launch agents. They deny one identical rerun of a verification command when it cannot produce new evidence (after a pass, or after a failure with no fix in between); issuing the same command again runs it.
 
 Stop reminders use `hookSpecificOutput.additionalContext` to keep the turn going without labelling normal feedback as a hook error. Verification, Impact, diff-review and continuation budgets remain bounded. Actual interpreter or process failures still need diagnosis.
 
@@ -474,7 +461,9 @@ End-to-end success claims are intentionally not published without equal-model/eq
 
 ## Development status
 
-**v0.12.0 remains the runtime evaluation baseline; v0.13.0 adds the requested coding-principle guidance; v0.14.0 bounds repeated verification runs; v0.15.0 splits direction from unit-level implementation; v0.16.0 runs feature work on a branch and ends it in a pull request; v0.17.0 picks Sonnet, Opus, or a Fable sketch per unit difficulty tier.**
+**v0.12.0 remains the runtime evaluation baseline; v0.13.0 adds the requested coding-principle guidance; v0.14.0 bounds repeated verification runs; v0.15.0 splits direction from unit-level implementation; v0.16.0 runs feature work on a branch and ends it in a pull request; v0.17.0 picks Sonnet, Opus, or a Fable sketch per unit difficulty tier; v0.18.0 rewrites the skills and role prompts as goal statements for the current model generation.**
+
+The 0.18.0 update changes skills, role prompts, routing documentation, and the instruction-contract tests only. Hooks and runtime heuristics are untouched. Real Claude Code 2.1.358 loaded the plugin and delivered the hook events against the loopback model fixture on Linux; Windows and macOS run in CI. Whether goal-first guidance improves results on the current models is not established until the `evals/` scenarios are run with matched settings.
 
 The 0.16.0 update changes skills and agent prompts only; hooks are untouched.
 

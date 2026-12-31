@@ -1,33 +1,35 @@
 # high-agency
 
-Version: **0.17.0**
+Version: **0.18.0**
 
-Version 0.17.0 grades each unit T1–T4 by difficulty: Sonnet writes T1/T2, Opus writes T3, and a Fable advisor sketches T4 before Sonnet or Opus implements it.
+Version 0.18.0 rewrites the skills and role prompts as goal statements: they say what a finished task, unit, or pass looks like and leave the method to the model. The routing reference names the models the aliases resolve to today (Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2). Hooks, the preflight format, the roles, and the T1–T4 unit tiers are unchanged.
 
-Version 0.16.0 runs feature work on its own branch, commits each verified unit, and opens a pull request after the Finish checks. See [branch-and-pr](skills/high-agency-coding/references/branch-and-pr.md).
+Earlier releases: 0.17.0 unit difficulty tiers; 0.16.0 feature branch and pull request; 0.15.0 direction and unit layers ([attribution](skills/high-agency-unit/references/unit-craft.md)); 0.14.0 rerun denial in the verification hook; 0.13.0 assumptions and proportional change ([attribution](skills/high-agency-coding/references/coding-principles.md)); 0.12.1 non-error Stop feedback.
 
-Version 0.15.0 splits direction from implementation: `high-agency-coding` sets outcome, scope, route, and verification budget, and each unit of code work follows the new `high-agency-unit` skill (playbooks, over-implementation checklist, unit report). See [unit examples and attribution](skills/high-agency-unit/references/unit-craft.md). Hooks, the preflight format, and model selection are unchanged.
+## Install
 
-Version 0.14.0 bounds repeated verification: a passing check is not rerun on an unchanged snapshot, a failing check gets one focused fix and one retest, and confidence comes from distinct test data in a single run rather than repetitions. The verification hook denies one identical no-new-evidence rerun at `PreToolUse`; repeating the same command afterwards runs it.
+```text
+/plugin install high-agency --marketplace Ssojux2/high-agency-claude-code
+```
 
-Version 0.13.0 adds explicit assumptions, proportional implementation, focused edits, and observable acceptance criteria to the coding and bounded-autonomy skills. See [direction examples and attribution](skills/high-agency-coding/references/coding-principles.md). Existing hooks, model selection, and platform launchers are unchanged.
+This one-step form needs Claude Code 2.1.275 or later. On older clients, run `/plugin marketplace add Ssojux2/high-agency-claude-code` and then `/plugin install high-agency@high-agency`.
 
 ## Prerequisites
 
-Claude Code **2.1.163+** is required for non-error Stop feedback; CI tests 2.1.290. Clients older than 2.1.139 do not support the native hook `args` field.
+Claude Code **2.1.163+** is required for non-error Stop feedback; CI tests 2.1.358. Opus 5.6 and Sonnet 5.6 need 2.1.354+, and Fable 5.2 needs 2.1.321+. Clients older than 2.1.139 do not support the native hook `args` field.
 
 **Python 3.10+ must be available as `python` on the PATH inherited by Claude Code on native Windows, Linux, and macOS.** Hooks use native `command: "python"` with an `args` array on every platform. An installation exposed only as `python3`, or a shell-only alias, does not satisfy that launcher.
 
 An activated virtual environment is acceptable if Claude Code inherits its PATH. The plugin does not install Python, create global aliases, or edit global PATH/configuration. CI runs native Windows, Linux, and macOS regression suites, configuration checks and real Claude hook execution against a deterministic loopback model fixture. Authenticated task execution remains a separate acceptance check.
 
-Version 0.12.1 sends normal Stop continuation through `additionalContext`, avoiding the former “Stop hook blocking error” label. It also fixes a hook timeout on whitespace-heavy transcripts. Run `python scripts/diagnose_hooks.py` from this directory to check the exact launcher and client version using isolated temporary state. An existing `python3` or `py -3` can start the diagnostic when `python` is missing; the report still flags that launcher mismatch.
+Since 0.12.1 the plugin sends normal Stop continuation through `additionalContext`, avoiding the former “Stop hook blocking error” label. It also fixes a hook timeout on whitespace-heavy transcripts. Run `python scripts/diagnose_hooks.py` from this directory to check the exact launcher and client version using isolated temporary state. An existing `python3` or `py -3` can start the diagnostic when `python` is missing; the report still flags that launcher mismatch.
 
 ## Contents
 
 Lightweight Claude Code plugin containing:
 
-- `high-agency-coding`: direction layer — acceptance criteria, explicit assumptions, preflight, routing, and fresh verification.
-- `high-agency-unit`: unit layer — playbooks and an over-implementation checklist for writing one unit of code.
+- `high-agency-coding`: direction — what done looks like, the judgment that belongs to the model, and the commitments the guard reads.
+- `high-agency-unit`: what a finished unit of code is, its difficulty tier, and the unit report.
 - `bounded-autonomy`: opt-in bounded continuation via the bundled Stop hook.
 - `high-agency-doctor`: read-only configuration and routing diagnostics.
 - bounded native scout, builder, verifier, planner, advisor, and deep-critic roles.

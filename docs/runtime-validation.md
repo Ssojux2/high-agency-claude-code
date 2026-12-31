@@ -147,6 +147,19 @@ be recorded separately; they are not produced by the automated checks above.
 Main-request model switching via Claude Mods is an optional future feature. This
 release preserves the existing main-model policy and improves delegation evidence.
 
+## 0.18.0 goal-first guidance checks (2026-12-31)
+
+This release rewrites the skills and role prompts as goal statements and updates the routing reference to the current model generation (Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2). Hook code, launchers, role model/effort metadata, the five-line preflight block, and the continuation marker are unchanged.
+
+Local Linux checks with Python 3.13:
+
+- Regression suite: 200 tests discovered, 194 passed and 6 adapter/platform-specific cases skipped; no failures.
+- Instruction contract: `tests/test_guidance_contract.py` feeds the skill's own preflight example to the Impact hook's parser and the skill's continuation marker to the Stop hook's parser, so the instructions cannot drift from what the hooks read. It also keeps the three guidance skills free of numbered procedures and checklists. `tests/test_routing_profiles.py` checks the role model/effort pairs, tool boundaries, routes, tiers, pins, and fallback chains.
+- Native loading: Claude Code 2.1.358 validated the marketplace, manifest, six agent definitions and a CRLF copy, then loaded four skills, six agents, one command and the hooks in an isolated home (`scripts/validate_claude_plugin.py`).
+- Real hook execution: Claude Code 2.1.358 with the loopback model fixture delivered every hook event, denied the unchanged repeat once, reviewed the current diff, returned non-error Stop feedback, and enforced the continuation budget (`scripts/validate_claude_hook_execution.py`, all twelve checks passed).
+
+These are structural and host-delivery checks. They do not show that goal-first guidance produces better results than the 0.17.0 playbooks on the current models; that needs the `evals/` scenarios, in particular over-implementation cases 13-15, run with matched models and budgets. The `tools: []` declaration on the two Fable roles loads, but a tool-free launch was not exercised because that requires inference. Native Windows/macOS results belong to the CI run for the corresponding commit.
+
 ## 0.15.0 direction/unit split checks (2026-11-12)
 
 This release moves implementation-level guidance out of `high-agency-coding` into the new [`high-agency-unit`](../plugins/high-agency/skills/high-agency-unit/SKILL.md) skill and updates delegation prompts. Hook code, launchers, model/effort metadata, and the five-line preflight block are unchanged.
