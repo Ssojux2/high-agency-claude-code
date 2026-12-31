@@ -5,11 +5,11 @@ description: Diagnose High Agency installation, hook activation, native subagent
 
 # High Agency Doctor — Claude Code
 
-Use this procedure for both the skill and `/high-agency:doctor`. Do not run model probes unless the user explicitly asks for them.
+Goal: tell the user, without changing anything, whether this installation's guard and routing actually work, and which claims remain UNVERIFIED. The checks below are the evidence to gather; order and depth are your call. Use this for both the skill and `/high-agency:doctor`. Do not run model probes unless the user explicitly asks for them.
 
 ## Prerequisites and safe settings
 
-1. Run `claude --version`, `python --version`, and `git --version`. Require Claude Code **2.1.163+** for Stop feedback (the tested integration baseline is 2.1.290). Clients before 2.1.139 do not support native hook `args` and can run bare Python against JSON stdin. The native hook launcher requires **Python 3.10+ available as `python`** on Windows, Linux, and macOS. An activated virtual environment can supply it. Report a missing/wrong interpreter; do not install Python, add aliases, or rewrite global configuration automatically.
+1. Run `claude --version`, `python --version`, and `git --version`. Require Claude Code **2.1.163+** for Stop feedback (the tested integration baseline is 2.1.358). Clients before 2.1.139 do not support native hook `args` and can run bare Python against JSON stdin. The native hook launcher requires **Python 3.10+ available as `python`** on Windows, Linux, and macOS. An activated virtual environment can supply it. Report a missing/wrong interpreter; do not install Python, add aliases, or rewrite global configuration automatically. The current model generation needs a newer client than the hooks do: Opus 5.6 and Sonnet 5.6 require 2.1.354+, Fable 5.2 requires 2.1.321+. Report an older client; do not update it.
 2. Inspect only these environment variables and the same keys under settings `env`:
    - `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`
    - `CLAUDE_CODE_SUBAGENT_MODEL`
@@ -65,7 +65,7 @@ The observer stores bounded model/identity metadata only. It does not query mode
 ## Interpret configuration
 
 - Warn when `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` forces a global route. With FORCE but no subagent model, the main model is the forced source. Compare observations; do not claim per-role routing succeeded from settings alone.
-- Treat `CLAUDE_CODE_SUBAGENT_MODEL` without FORCE as a default influence. Report user/admin family pins and unsupported effort without changing them.
+- `CLAUDE_CODE_SUBAGENT_MODEL` without FORCE ranks below a role's own `model`, so it does not move the bundled roles; report it anyway. Report user/admin family pins and unsupported effort without changing them.
 - Report `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`; High Agency uses ordinary bounded subagents. Do not enable teams as a fallback.
 - Use `/model`, `/effort`, `/status`, and `/tasks` only when supported to inspect the current session. Static settings can differ from session overrides.
 - Treat tool-free Fable advisor/deep-critic roles as intentional. The main model remains the integrator.

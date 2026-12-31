@@ -47,7 +47,7 @@ class ClaudeDoctorContractTests(unittest.TestCase):
 
     def test_explicit_fallbacks_exist(self):
         text = ROUTING.read_text(encoding="utf-8")
-        self.assertIn("Explicit fallback chains", text)
+        self.assertIn("## When a model is unavailable", text)
         for model in ("Haiku", "Sonnet", "Opus", "Fable", "current main model"):
             self.assertIn(model, text)
 
