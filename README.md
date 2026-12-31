@@ -4,6 +4,8 @@ High Agency is a lightweight coding scaffold that trusts the model. It states wh
 
 Current version: **0.18.0**
 
+> **One repository for every harness.** The same skills are packaged for Codex and Google Antigravity, and as plain Agent Skills for any other harness, in [Ssojux2/high-agency](https://github.com/Ssojux2/high-agency). This repository mirrors `hosts/claude-code/` there, so either one installs the same Claude Code plugin.
+
 ## Prerequisites
 
 **Claude Code 2.1.163+ is required for the hook output protocol.** CI uses 2.1.358 as the tested integration baseline. The current model generation needs a newer client than the hooks do: Opus 5.6 and Sonnet 5.6 require 2.1.354+, and Fable 5.2 requires 2.1.321+. Native hook `args` first appeared in 2.1.139; older clients can discard the script arguments and run bare Python. Stop feedback without an error notification requires 2.1.163.
