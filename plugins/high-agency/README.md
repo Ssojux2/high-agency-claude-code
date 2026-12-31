@@ -9,10 +9,10 @@ Earlier releases: 0.17.0 unit difficulty tiers; 0.16.0 feature branch and pull r
 ## Install
 
 ```text
-/plugin install high-agency --marketplace Ssojux2/high-agency-claude-code
+/plugin install high-agency --marketplace Ssojux2/high-agency
 ```
 
-This one-step form needs Claude Code 2.1.275 or later. On older clients, run `/plugin marketplace add Ssojux2/high-agency-claude-code` and then `/plugin install high-agency@high-agency`.
+This one-step form needs Claude Code 2.1.275 or later. On older clients, run `/plugin marketplace add Ssojux2/high-agency` and then `/plugin install high-agency@high-agency`.
 
 ## Prerequisites
 

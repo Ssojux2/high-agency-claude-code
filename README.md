@@ -4,7 +4,7 @@ High Agency is a lightweight coding scaffold that trusts the model. It states wh
 
 Current version: **0.18.0**
 
-> **One repository for every harness.** The same skills are packaged for Codex and Google Antigravity, and as plain Agent Skills for any other harness, in [Ssojux2/high-agency](https://github.com/Ssojux2/high-agency). This repository mirrors `hosts/claude-code/` there, so either one installs the same Claude Code plugin.
+> **High Agency now lives in [Ssojux2/high-agency](https://github.com/Ssojux2/high-agency).** That repository packages the same skills for every harness and is where changes land first; install from there. This repository is a mirror of its `hosts/claude-code/` directory and carries the identical Claude Code plugin.
 
 ## Prerequisites
 
@@ -19,15 +19,28 @@ An activated virtual environment is acceptable if Claude Code inherits its PATH.
 In Claude Code:
 
 ```text
-/plugin install high-agency --marketplace Ssojux2/high-agency-claude-code
+/plugin install high-agency --marketplace Ssojux2/high-agency
 ```
 
 That one-step form needs Claude Code 2.1.275 or later. On older clients:
 
 ```text
-/plugin marketplace add Ssojux2/high-agency-claude-code
+/plugin marketplace add Ssojux2/high-agency
 /plugin install high-agency@high-agency
 ```
+
+### Switching an existing install to the unified repository
+
+Both repositories publish a marketplace named `high-agency`, so the old one has to be removed before the new one can be added:
+
+```bash
+claude plugin uninstall high-agency@high-agency
+claude plugin marketplace remove high-agency
+claude plugin marketplace add Ssojux2/high-agency
+claude plugin install high-agency@high-agency
+```
+
+This repository stays installable (`Ssojux2/high-agency-claude-code`) and ships the same plugin.
 
 Start a new session after installation so bundled agents and hooks are loaded.
 
